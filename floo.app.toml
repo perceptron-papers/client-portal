@@ -1,0 +1,39 @@
+# Client portal benchmark (Perceptron comparison desk, assignment 4).
+# Public sign-up client portal: floo user accounts for identity, managed
+# Postgres for file metadata, floo-managed storage (S3) for file bytes.
+
+[app]
+name = "perceptron-client-portal-bench"
+access_mode = "public"
+
+[[routes]]
+path = "/"
+access = "public"
+service = "web"
+
+[services.web]
+type = "web"
+path = "."
+port = 3000
+dev_command = "npm run dev"
+migrate_command = "node_modules/.bin/tsx scripts/migrate.ts"
+min_instances = 0
+
+# File metadata (owner, project, object key). Injects DATABASE_URL.
+[managed.default]
+type = "postgres"
+
+# Client accounts: floo's sign-in service at /api/auth on this host.
+# User accounts get their own small database; the app never connects to it,
+# it verifies the signed token from /api/auth/token against FLOO_AUTH_JWKS_URL.
+[managed.accounts]
+type = "postgres"
+
+[managed.accounts.users]
+methods = ["email_password"]
+signup = "open"
+
+# File bytes: floo-managed object storage. Injects STORAGE_BUCKET_FILES and
+# STORAGE_S3_{ENDPOINT,ACCESS_KEY_ID,SECRET_ACCESS_KEY,REGION}_FILES.
+[managed.files]
+type = "storage"
